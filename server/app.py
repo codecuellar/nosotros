@@ -601,22 +601,10 @@ class Handler(BaseHTTPRequestHandler):
                     body = self.read_json(MAX_SYNC)
                 elif path.startswith('/api/photos/') and method in ('POST', 'PUT'):
                     body = self.read_json(MAX_ENCODED + 1024)
-            if path == '/api/login' and method == 'POST':
-                self.csrf()
-                token, username = store.login(body.get('username'), body.get('password'), self.client_address[0])
-                return self.respond(200, {'username': username, 'displayName': {'agus': 'Agus', 'amor': 'Agos'}.get(username, username)},
-                                    headers={'Set-Cookie': self.session_cookie(token, SESSION_SECONDS)})
-            token = self.token()
-            username = store.session(token)
-            if username is None:
-                raise APIError('Inicie sesión', 401)
             if method not in ('GET', 'HEAD'):
                 self.csrf()
-            if path == '/api/logout' and method == 'POST':
-                store.logout(token)
-                return self.respond(200, {'ok': True}, headers={'Set-Cookie': self.session_cookie('', 0)})
             if path == '/api/session' and method in ('GET', 'HEAD'):
-                return self.respond(200, {'username': username, 'displayName': {'agus': 'Agus', 'amor': 'Agos'}.get(username, username)})
+                return self.respond(200, {'username': 'Compartido', 'authentication': False})
             if path == '/api/sync':
                 if method == 'GET':
                     query = parse_qs(urlsplit(self.path).query)
@@ -624,11 +612,11 @@ class Handler(BaseHTTPRequestHandler):
                         since = int(query.get('since', ['0'])[0])
                     except ValueError:
                         raise APIError('since inválido')
-                    return self.respond(200, store.sync(since, [], actor=username))
+                    return self.respond(200, store.sync(since, []))
                 if method == 'POST':
                     if 'since' not in body or not isinstance(body.get('changes'), list):
                         raise APIError('Se requieren since y changes (array)')
-                    return self.respond(200, store.sync(body['since'], body['changes'], actor=username))
+                    return self.respond(200, store.sync(body['since'], body['changes']))
             if path.startswith('/api/photos/') and method in ('POST', 'PUT'):
                 return self.respond(200, store.upload(path[len('/api/photos/'):], body.get('image')))
             if path.startswith('/uploads/') and method in ('GET', 'HEAD'):

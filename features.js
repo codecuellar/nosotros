@@ -6,7 +6,7 @@
   const statusLabels = {pending:'Por ver', watching:'Viendo', done:'Vista'};
   let search = '', mediaFilter = 'all', onlyFree = false, batch = null;
   const ownerName = owner => owner === 'agus' ? 'Agus' : owner === 'amor' ? 'Agos' : 'Sin indicar';
-  const me = () => typeof Shared !== 'undefined' ? Shared.username : null;
+  const me = () => 'agus'; // Valor inicial de sugerencia, no identidad ni permiso.
   const media = idea => mediaTypes.includes(idea?.category);
   const linked = event => event.ideaId || event.linkedideaId || event.linkedIdeaId;
   const pending = idea => !idea.done && (!media(idea) || idea.media?.status !== 'done');
@@ -209,29 +209,29 @@
     })) {batch=null;refresh();openDay(date);toast('Selección agregada al calendario ♥');}
   }
   function agendaCard(item) {
-    const mine = item.owner === me(), privateOther = item.private && !mine;
-    return `<article class="agenda-entry agenda-${item.owner === 'agus' ? 'agus' : 'amor'}"><div class="row between"><b>${esc(privateOther ? (item.owner === 'amor' ? 'Ocupada' : 'Ocupado') : item.title || 'Ocupado')}</b><small>${esc(ownerName(item.owner))}</small></div><small>${esc(item.start_date)}${item.end_date && item.end_date !== item.start_date ? ' → '+esc(item.end_date) : ''}${item.start_time ? ' · '+esc(item.start_time) : ''}${item.end_time ? '–'+esc(item.end_time) : ''}${mine && item.private ? ' · Privado' : ''}</small>${mine ? `<div class="row">${button('Editar','edit-agenda',{id:item.id})}${button('Eliminar','delete-agenda',{id:item.id})}</div>` : ''}</article>`;
+    const mine = true, privateOther = false;
+    return `<article class="agenda-entry agenda-${item.owner === 'agus' ? 'agus' : 'amor'}"><div class="row between"><b>${esc(privateOther ? (item.owner === 'amor' ? 'Ocupada' : 'Ocupado') : item.title || 'Ocupado')}</b><small>${esc(ownerName(item.owner))}</small></div><small>${esc(item.start_date)}${item.end_date && item.end_date !== item.start_date ? ' → '+esc(item.end_date) : ''}${item.start_time ? ' · '+esc(item.start_time) : ''}${item.end_time ? '–'+esc(item.end_time) : ''}</small>${mine ? `<div class="row">${button('Editar','edit-agenda',{id:item.id})}${button('Eliminar','delete-agenda',{id:item.id})}</div>` : ''}</article>`;
   }
   function agendaForm(id=null,date=today()) {
-    const username = me(); if(!['agus','amor'].includes(username)) return toast('Ingresá para cargar tu agenda.');
     const item=(state.agenda || []).find(entry=>entry.id===id);
-    if(id && (!item || item.owner !== username)) return toast('Solo podés editar tu agenda.');
-    modal(item ? 'Editar mi agenda' : 'Agregar a mi agenda',`<form id="featureAgendaForm"><p class="agenda-owner agenda-${username}">Agenda de ${esc(ownerName(username))}</p><label class="field" for="agendaTitle">Título</label><input id="agendaTitle" maxlength="180" required autofocus value="${esc(item?.title || '')}" placeholder="Trabajo, estudio…"><div class="form-grid"><div><label class="field" for="agendaStart">Desde</label><input id="agendaStart" type="date" required value="${esc(item?.start_date || date)}"></div><div><label class="field" for="agendaEnd">Hasta (opcional)</label><input id="agendaEnd" type="date" value="${esc(item?.end_date || '')}"></div><div><label class="field" for="agendaStartTime">Hora desde (opcional)</label><input id="agendaStartTime" type="time" value="${esc(item?.start_time || '')}"></div><div><label class="field" for="agendaEndTime">Hora hasta (opcional)</label><input id="agendaEndTime" type="time" value="${esc(item?.end_time || '')}"></div></div><label class="feature-check"><input id="agendaPrivate" type="checkbox" ${item?.private ? 'checked' : ''}> Privado · la otra persona solo ve «Ocupado»</label><div class="form-actions">${button('Volver','day',{date},'btn soft')}<button type="submit" class="btn primary">Guardar agenda</button></div></form>`);
+    const username = item?.owner || 'agus';
+    if(id && !item) return;
+    modal(item ? 'Editar mi agenda' : 'Agregar a mi agenda',`<form id="featureAgendaForm"><label class="field" for="agendaOwner">Agenda de</label><select id="agendaOwner"><option value="agus" ${username==='agus'?'selected':''}>Agus</option><option value="amor" ${username==='amor'?'selected':''}>Agos</option></select><label class="field" for="agendaTitle">Título</label><input id="agendaTitle" maxlength="180" required autofocus value="${esc(item?.title || '')}" placeholder="Trabajo, estudio…"><div class="form-grid"><div><label class="field" for="agendaStart">Desde</label><input id="agendaStart" type="date" required value="${esc(item?.start_date || date)}"></div><div><label class="field" for="agendaEnd">Hasta (opcional)</label><input id="agendaEnd" type="date" value="${esc(item?.end_date || '')}"></div><div><label class="field" for="agendaStartTime">Hora desde (opcional)</label><input id="agendaStartTime" type="time" value="${esc(item?.start_time || '')}"></div><div><label class="field" for="agendaEndTime">Hora hasta (opcional)</label><input id="agendaEndTime" type="time" value="${esc(item?.end_time || '')}"></div></div><div class="form-actions">${button('Volver','day',{date},'btn soft')}<button type="submit" class="btn primary">Guardar agenda</button></div></form>`);
     $('#featureAgendaForm').onsubmit = event => {
       event.preventDefault();
-      if(me() !== username) return toast('La sesión cambió. Volvé a ingresar.');
+
       const title=$('#agendaTitle').value.trim(),start_date=$('#agendaStart').value,end_date=$('#agendaEnd').value || start_date,start_time=$('#agendaStartTime').value,end_time=$('#agendaEndTime').value;
       if(!title || title.length>180 || !validDate(start_date) || !validDate(end_date) || end_date<start_date) return toast('Revisá el título y el rango de fechas.');
       if(start_date===end_date && start_time && end_time && end_time<=start_time) return toast('La hora final debe ser posterior a la inicial.');
-      const next={id:item?.id || uid(),owner:username,title,start_date,end_date,start_time,end_time,private:$('#agendaPrivate').checked};
-      if(update(s=>{s.agenda ||= [];const index=s.agenda.findIndex(entry=>entry.id===next.id);if(index<0)s.agenda.push(next);else if(s.agenda[index].owner===username)s.agenda[index]=next;})) {refresh();openDay(date);toast('Agenda guardada.');}
+      const next={id:item?.id || uid(),owner:$('#agendaOwner').value,title,start_date,end_date,start_time,end_time,private:false};
+      if(update(s=>{s.agenda ||= [];const index=s.agenda.findIndex(entry=>entry.id===next.id);if(index<0)s.agenda.push(next);else s.agenda[index]=next;})) {refresh();openDay(date);toast('Agenda guardada.');}
     };
   }
   function deleteAgenda(id) {
     const item=(state.agenda || []).find(entry=>entry.id===id);
-    if(!item || item.owner!==me()) return toast('Solo podés eliminar tu agenda.');
+    if(!item) return;
     if(!confirm('¿Eliminar esta entrada de tu agenda?')) return;
-    if(update(s=>{s.agenda=(s.agenda || []).filter(entry=>entry.id!==id || entry.owner!==me());})) {refresh();openDay(item.start_date);toast('Entrada eliminada.');}
+    if(update(s=>{s.agenda=(s.agenda || []).filter(entry=>entry.id!==id);})) {refresh();openDay(item.start_date);toast('Entrada eliminada.');}
   }
   renderCalendar = function() {
     original.renderCalendar();

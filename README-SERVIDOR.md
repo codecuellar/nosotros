@@ -1,3 +1,5 @@
+> **Vigente: sin login; toda la agenda es compartida y editable.** Las instrucciones históricas de sesiones/privacidad que aparecen abajo no son requisitos de acceso. Cualquier dispositivo que alcance el puerto puede leer y modificar los datos; no habilitar Funnel.
+
 # Nuestro rincón · servidor Moto / Termux
 
 **Código:** `~/nosotros` (`ROOT`). **Privado, fuera del repo:**
@@ -18,12 +20,12 @@ bash server-ops/start.sh status
 
 El backend escucha en **`0.0.0.0:8787`**, con `NOSOTROS_PORT=8787`,
 `NOSOTROS_HOST=0.0.0.0` y las tres rutas privadas `NOSOTROS_DATA`,
-`NOSOTROS_UPLOADS`, `NOSOTROS_BACKUPS`. El login y las fotos exigen sesión.
-Las cookies mantienen HttpOnly y SameSite=Lax, y añaden **Secure por HTTPS**.
+`NOSOTROS_UPLOADS`, `NOSOTROS_BACKUPS`. No hay login: datos, fotos y agenda son compartidos.
+No se solicitan credenciales ni cookies. Los detalles antes privados son visibles.
 HTTP funciona por LAN/Tailscale; en Wi-Fi no cifra credenciales. Usar redes
 confiables y preferir HTTPS. El service worker requiere un contexto seguro.
 
-Usuarios: la instalación actual ya tiene `agus` y `amor`. Máximo dos; no hay registro público. Para una instalación nueva, crear desde terminal sin poner contraseñas en argumentos:
+Cuentas históricas (no necesarias para usar la app sin login): las utilidades se conservan para compatibilidad, no hay que crear cuentas. Instrucciones anteriores de administración:
 
 ```bash
 export NOSOTROS_DATA="$HOME/nosotros-private/data"

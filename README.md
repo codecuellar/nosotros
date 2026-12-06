@@ -1,4 +1,4 @@
-> **Modo actual: login restaurado, con las dos cuentas existentes.** No hay registro público. En la interfaz, `agus` es Agus y `amor` es Agos. No se cambian sus contraseñas. El código es público; los recuerdos y las credenciales no.
+> **Modo actual: sin login y con toda la agenda compartida, por decisión del dueño.** Cualquier dispositivo con acceso al puerto por Wi-Fi o Tailscale puede ver y modificar recuerdos, fotos y compromisos completos. No habilitar Funnel ni publicar este puerto en Internet. No hay selector de identidad ni detalles privados por persona.
 
 # Nuestro rincón · Agus & Mi amor
 
@@ -9,7 +9,7 @@ Web privada de pareja: calendario, ideas, Polaroids y collages A4. Conserva el d
 - Moto G6 Plus / Termux, Python 3.14, SQLite; servidor en `~/nosotros`.
 - Escucha en `0.0.0.0:8787`, por LAN y Tailscale, sin abrir puertos del router. HTTP funciona, pero en Wi-Fi no cifra credenciales: usar sólo redes confiables y preferir HTTPS.
 - Base, fotos, copias y estado de Tailscale fuera del repo: `~/nosotros-private/`.
-- Cuentas `agus` y `amor`, creadas desde terminal, contraseñas sólo como hashes scrypt. El archivo de accesos se entrega privadamente; no se publica.
+- Las cuentas anteriores se conservan en SQLite por compatibilidad, pero no se usan ni se solicitan. No se borró ningún recuerdo.
 - Los recuerdos existentes se conservan; las migraciones son aditivas. El JSON original y los respaldos permanecen fuera de GitHub.
 - Activación HTTPS pendiente de autorizar el nuevo nodo `nosotros-moto` en la cuenta de su dueño. No se inventa una URL antes de que Tailscale la asigne.
 
@@ -36,9 +36,9 @@ marca_privadaEmoji: '▫️',
 
 IndexedDB conserva datos, fotos redimensionadas y una cola durable. Al reconectar, al abrir y cada cuatro segundos se envían pendientes y se consultan cambios desde el último cursor. IDs estables + `updated_at` por registro; gana el más reciente. Los borrados conservan `deleted_at`, evitando que reaparezcan por reintentos antiguos.
 
-Fotos JPEG/PNG verificadas en el servidor, máximo **3 MB por foto** después del redimensionado. Todas las rutas de datos y fotos exigen una sesión válida; cookies HttpOnly + SameSite=Lax y Secure cuando la petición llega por HTTPS, duración 90 días, bloqueo de login tras intentos fallidos. Las fotos offline viven en IndexedDB, no en el caché público del service worker. Este último sólo se registra en contextos seguros.
+Fotos JPEG/PNG verificadas en el servidor, máximo **3 MB por foto** después del redimensionado. Datos y fotos no requieren cookies ni contraseñas. Se mantienen las comprobaciones de origen/CSRF y el bloqueo de archivos internos. Las fotos offline viven en IndexedDB, no en el caché público del service worker. Este último sólo se registra en contextos seguros.
 
-PWA: abrir una vez con conexión y login; en Safari usar Compartir → Añadir a pantalla de inicio. **iOS no garantiza sincronización con la aplicación cerrada**; se retoma al abrirla. Con servidor caído puede usarse la copia local de una sesión previamente iniciada. Cerrar sesión revoca el token y borra esa copia; no salir con pendientes sin exportarlos primero. Proteger el celular con código: los datos offline no están cifrados en el navegador.
+PWA: abrir una vez con conexión, sin login; en Safari usar Compartir → Añadir a pantalla de inicio desde HTTPS. **iOS no garantiza sincronización con la aplicación cerrada**; se retoma al abrirla. Con servidor caído puede usarse la copia local en un contexto seguro. No borrar datos del navegador con pendientes sin exportarlos primero. Los datos offline no están cifrados en el navegador.
 
 Ajustes permite exportar/importar JSON y migrar localStorage antiguo del **mismo origen**. Importar incorpora IDs faltantes sin duplicar ni borrar recuerdos actuales. GitHub Pages y el dominio privado tienen almacenamientos distintos: para pasar datos del primero al segundo se usa el JSON, no es posible leer automáticamente almacenamiento de otro dominio. El respaldo de esta instalación ya se migró desde terminal.
 
@@ -46,12 +46,12 @@ Ajustes permite exportar/importar JSON y migrar localStorage antiguo del **mismo
 
 - **Series y películas:** dentro de Planes por hacer. Plataforma y póster opcionales, sugerido por, estado, comentarios, notas de ambos de 1 a 5 y progreso de temporada/episodio. Filtros y búsqueda incluidos. Los enlaces de póster se cargan directamente desde su origen: requieren conexión; subir la imagen permite guardarla offline.
 - **Planes y calendario:** un ítem sigue siendo el mismo registro de su lista. Las actividades lo referencian mediante `ideaId`; la fecha y el estado planificado se derivan de esa relación. Desde un día se pueden seleccionar varios pendientes. Quitar una asignación conserva el historial cancelado y devuelve el ítem a pendiente.
-- **Agenda:** rangos de días y horarios opcionales, propietario asociado a la sesión. Ambos ven la disponibilidad, pero sólo el dueño edita o elimina. Con privacidad activada, el servidor no entrega el título al otro usuario: sólo ocupado/a. Los días posibles no tienen compromisos de ninguno; domingos y feriados configurados tienen prioridad visual.
+- **Agenda compartida:** rangos de días y horarios opcionales. Cada compromiso puede indicar Agus o Agos para distinguir sus colores, pero cualquiera puede ver el título completo, editar o eliminar. No hay opción de privacidad por persona. Las etiquetas históricas de privacidad se conservan sin ocultar contenido. Los días posibles no tienen compromisos de ninguno; domingos y feriados configurados tienen prioridad visual.
 - **Marcas:** opcionales, discretas y sincronizadas por día. Se configura el símbolo en `CONFIG.marca_privadaEmoji`; «Ocultar marcas» se guarda sólo en ese dispositivo.
 
 Los medios amplían el JSON de `list_items`; `agenda_personal` y `marca_privada` son tablas nuevas. Todas usan el contador de sincronización, `updated_at` y `deleted_at` actuales. No se borran ni recrean tablas existentes. Se conserva IndexedDB y su cola; el service worker actualiza el shell sin cachear API ni fotos privadas.
 
-Importar un JSON desde el navegador incorpora compromisos propios; los de otra persona deben importarse con su cuenta o mediante el importador administrativo. Los respaldos del servidor contienen todas las tablas. Al cambiar de cuenta se limpia la copia local anterior; primero deben sincronizarse los pendientes. Cerrar sesión elimina los datos offline de ese dispositivo.
+Importar un JSON incorpora compromisos de ambos, sin duplicar IDs. Los respaldos del servidor contienen todas las tablas. Al quitar el login se conserva la cola local y se solicita una lectura completa para recuperar títulos antes ocultos, sin borrar recuerdos ni fotos.
 
 ## Inicio y mantenimiento
 
