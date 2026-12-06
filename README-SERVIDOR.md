@@ -16,11 +16,12 @@ bash server-ops/start.sh start
 bash server-ops/start.sh status
 ```
 
-El backend escucha **sólo `127.0.0.1:8787`**, con `NOSOTROS_PORT=8787`,
-`NOSOTROS_HOST=127.0.0.1` y las tres rutas privadas `NOSOTROS_DATA`,
-`NOSOTROS_UPLOADS`, `NOSOTROS_BACKUPS`. Las cookies mantienen **Secure**;
-HTTP directo sirve para `/api/health`, no para iniciar sesión desde otro equipo.
-Usar HTTPS en el navegador; no deshabilitar Secure para probar.
+El backend escucha en **`0.0.0.0:8787`**, con `NOSOTROS_PORT=8787`,
+`NOSOTROS_HOST=0.0.0.0` y las tres rutas privadas `NOSOTROS_DATA`,
+`NOSOTROS_UPLOADS`, `NOSOTROS_BACKUPS`. El login y las fotos exigen sesión.
+Las cookies mantienen HttpOnly y SameSite=Lax, y añaden **Secure por HTTPS**.
+HTTP funciona por LAN/Tailscale; en Wi-Fi no cifra credenciales. Usar redes
+confiables y preferir HTTPS. El service worker requiere un contexto seguro.
 
 Usuarios: la instalación actual ya tiene `agus` y `amor`. Máximo dos; no hay registro público. Para una instalación nueva, crear desde terminal sin poner contraseñas en argumentos:
 

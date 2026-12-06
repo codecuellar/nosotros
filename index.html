@@ -14,6 +14,7 @@
 <script>
 // ♥ EDITÁ ESTO: no hace falta cambiar el resto del archivo. No pongas información sensible: el código es público.
 const CONFIG = {
+  marca_privadaEmoji: '▫️',
   nombres: ['Agus', 'Mi amor'],
   bienvenida: 'De todos los planes del mundo, mi favorito sos vos.',
   bienvenidaMs: 5600,
@@ -53,6 +54,7 @@ button,input,textarea,select{font:inherit}button,a,input,textarea,select{-webkit
 @media print{html,body{height:auto!important;overflow:visible!important;background:white!important;margin:0!important;padding:0!important}body>*:not(#printArea){display:none!important}#printArea{display:block!important;width:210mm;height:297mm;margin:0;padding:0;overflow:hidden;break-inside:avoid;page-break-inside:avoid}#printArea img{display:block;width:210mm;height:296.9mm;object-fit:contain;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .sync-status{font-size:12px;text-align:center;padding:5px 14px;background:var(--panel);color:var(--cream);flex:none}.login-screen{position:fixed;inset:0;z-index:10;overflow:auto;display:grid;place-items:center;padding:24px;background:var(--bg)}.login-paper{width:min(100%,410px);margin:auto}.login-paper h2,.login-paper>p{text-align:center}.pending-photo{display:block;font-size:11px;color:#873b50;margin-top:7px}
 </style>
+<link rel="stylesheet" href="/features.css">
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -100,7 +102,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
 const clone=x=>JSON.parse(JSON.stringify(x));
 const MONTHS=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
-const CATS=[['tiktok','TikToks por hacer'],['juego','Juegos por hacer'],['pregunta','Preguntas por hacer'],['actividad','Pinturas y actividades'],['visitar','Lugares para visitar'],['comer','Comer, merendar y almorzar']];
+const CATS=[['tiktok','TikToks por hacer'],['juego','Juegos por hacer'],['pregunta','Preguntas por hacer'],['actividad','Pinturas y actividades'],['visitar','Lugares para visitar'],['comer','Comer, merendar y almorzar'],['serie','Series'],['pelicula','Películas']];
 const PROMPTS=['Contame un detalle chiquito que te hizo feliz esta semana.','¿Qué lugar te gustaría conocer conmigo?','Elijan una canción y escúchenla juntos, aunque estén lejos.','Completá: «Mi recuerdo favorito con vos es…»','¿Qué comida les gustaría preparar juntos?','Mandale un audio contando algo que te encanta de estar juntos.','Saquen una foto de un momento simple, de esos que importan.','Inventen una tradición que quieran repetir cada año.'];
 const KEY='nosotros-web-v1', DBNAME='nosotros-web-fotos-v1';
 const iso=d=>`${String(d.getFullYear()).padStart(4,'0')}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -111,7 +113,7 @@ const fd=k=>parseDate(k).toLocaleDateString('es-AR',{weekday:'long',day:'numeric
 const today=()=>iso(new Date());
 const catName=c=>CATS.find(a=>a[0]===c)?.[1]||'Actividad';
 const icon=(name,cls='icon')=>`<svg class="${cls}" aria-hidden="true"><use href="#${name}"/></svg>`;
-const EMPTY=()=>({version:1,events:[],ideas:[],photos:[],days:{},notes:{},collage:{template:0,caption:'Nuestros días favoritos',slots:{}},settings:{theme:'auto'}});
+const EMPTY=()=>({version:1,events:[],ideas:[],photos:[],agenda:[],marca_privada:{},days:{},notes:{},collage:{template:0,caption:'Nuestros días favoritos',slots:{}},settings:{theme:'auto'}});
 let preservedRaw=null, corruptState=false;
 let state=EMPTY(), images={}, db=null, storageOK=true, loading=true, view='home', filter='all', pendingEvent=null, cur=dateAt(new Date().getFullYear(),new Date().getMonth()), modalReturn=null;
 let cropDraft=null, collageDrawToken=0;
@@ -226,10 +228,11 @@ clean.events=list(s.events).map(e=>{if(!e||!['planned','done','cancelled'].inclu
 const importedImages={};clean.photos=list(s.photos,1000).map(p=>{const photoId=unique(p.id,'p'),data=raw.images[photoId];if(!metadataOnly&&(typeof data!=='string'||data.length>8*1024*1024||!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(data)))throw new Error('Falta una foto o su formato no es seguro.');importedImages[photoId]=data;return {id:photoId,caption:text(p.caption,300),date:date(p.date),rotation:num(p.rotation,-5,5)};});
 for(const key of ['days','notes']){if(!s[key]||typeof s[key]!=='object'||Array.isArray(s[key]))throw new Error('Notas inválidas.');if(Object.keys(s[key]).length>30000)throw new Error('Demasiadas notas.');for(const [k,v] of Object.entries(s[key])){date(k);if(key==='notes')clean.notes[k]=text(v);else{if(!v||('meet' in v&&typeof v.meet!=='boolean'))throw new Error('Día inválido.');clean.days[k]={meet:!!v.meet,note:text(v.note||'')};}}}
 const c=s.collage;if(!c||!Number.isInteger(c.template)||c.template<0||c.template>=TEMPLATES.length||!c.slots||typeof c.slots!=='object'||Array.isArray(c.slots))throw new Error('Collage inválido.');clean.collage={template:c.template,caption:text(c.caption,120),slots:{}};for(const [k,slots] of Object.entries(c.slots)){if(!/^[0-4]$/.test(k))throw new Error('Plantilla desconocida.');clean.collage.slots[k]=list(slots,TEMPLATES[Number(k)].slots.length).map(slot=>{if(!slot)return null;if(!clean.photos.some(p=>p.id===slot.photoId))throw new Error('Un collage apunta a una foto inexistente.');return {photoId:id(slot.photoId),x:num(slot.x,0,100),y:num(slot.y,0,100),zoom:num(slot.zoom,1,3)};});}
-if(!s.settings||!['auto','fiestas','romantico'].includes(s.settings.theme))throw new Error('Tema inválido.');clean.settings={theme:s.settings.theme};return {state:clean,images:importedImages};}
+if(!s.settings||!['auto','fiestas','romantico'].includes(s.settings.theme))throw new Error('Tema inválido.');clean.settings={theme:s.settings.theme};validateExtraData(raw,clean);return {state:clean,images:importedImages};}
 $('#importFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>100*1024*1024)throw new Error('El respaldo supera 100 MB.');const candidate=validatePackage(JSON.parse(await file.text()));await Promise.all(Object.values(candidate.images).map(loadImage));modal('Recuperar sus recuerdos',`<p>El archivo tiene <b>${candidate.state.events.length} actividades, ${candidate.state.ideas.length} ideas y ${candidate.state.photos.length} fotos</b>.</p><div class="notice warn" style="margin-top:16px">Reemplazará los datos de este navegador. No combina cambios. Primero se descargará un respaldo de lo que tienen acá; verificá que el navegador permita guardarlo.</div><div class="form-actions"><button class="btn soft" onclick="closeModal()">Cancelar</button><button class="btn primary" id="confirmImport">Respaldar e importar</button></div>`);$('#confirmImport').onclick=async()=>{const button=$('#confirmImport');button.disabled=true;try{if(corruptState){downloadRecovery();}else if(!await exportData())throw new Error('Guardá un respaldo local válido antes de importar.');const old=clone(state),oldImages={...images};if(candidate.state.photos.length&&!db)throw new Error('No se puede importar fotos: IndexedDB está bloqueado.');if(db)await photoTransaction(store=>{store.clear();Object.entries(candidate.images).forEach(([id,data])=>store.put(data,id));});if(!commit(candidate.state,true)){if(db)await photoTransaction(store=>{store.clear();Object.entries(oldImages).forEach(([id,data])=>store.put(data,id));});state=old;throw new Error('No se importó: no hay espacio para los datos. Se restauraron las fotos anteriores.');}images=candidate.images;decoded.clear();closeModal();setTheme();refresh();toast('Todos sus recuerdos fueron importados ♥');}catch(error){toast(error.message);button.disabled=false;}};}catch(error){toast('No se importó: '+error.message);}};
 // La inicialización y persistencia compartida se realizan en sync.js.
 </script>
 <script src="/sync.js"></script>
+<script src="/features.js"></script>
 </body>
 </html>

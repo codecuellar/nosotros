@@ -28,7 +28,9 @@ from urllib.parse import urlsplit, parse_qs, unquote
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLES = {'events': 'activities', 'ideas': 'list_items', 'photos': 'photos',
-          'collages': 'collages', 'days': 'days', 'notes': 'notes', 'settings': 'settings'}
+          'collages': 'collages', 'days': 'days', 'notes': 'notes', 'settings': 'settings',
+          'agenda': 'agenda_personal', 'marca_privada': 'marca_privada'}
+SCHEMA_VERSION = 1
 ID = re.compile(r'[A-Za-z0-9_.:-]{1,100}\Z')
 COOKIE = 'nosotros_session'
 SESSION_SECONDS = 90 * 86400
@@ -66,6 +68,32 @@ def json_text(value):
         raise APIError('JSON inválido')
 
 
+def valid_date(value):
+    if not isinstance(value, str) or not re.fullmatch(r'[0-9]{4}-[0-9]{2}-[0-9]{2}', value):
+        raise APIError('Fecha ISO inválida')
+    try:
+        return datetime.date.fromisoformat(value)
+    except ValueError:
+        raise APIError('Fecha ISO inválida')
+
+
+def validate_agenda(payload):
+    if payload.get('owner') not in ('agus', 'amor'):
+        raise APIError('agenda.owner inválido')
+    if not isinstance(payload.get('title'), str) or type(payload.get('private')) is not bool:
+        raise APIError('agenda requiere title texto y private boolean')
+    start = valid_date(payload.get('start_date'))
+    end = valid_date(payload.get('end_date'))
+    if end < start:
+        raise APIError('Fin de agenda anterior al inicio')
+    for field in ('start_time', 'end_time'):
+        value = payload.get(field, '')
+        if not isinstance(value, str) or (value and not re.fullmatch(r'(?:[01][0-9]|2[0-3]):[0-5][0-9]', value)):
+            raise APIError('Hora inválida; use HH:MM o vacío')
+    if start == end and payload.get('start_time') and payload.get('end_time') and payload['end_time'] < payload['start_time']:
+        raise APIError('Hora final anterior al inicio')
+
+
 def validate_change(change):
     if not isinstance(change, dict) or not isinstance(change.get('kind'), str) or change['kind'] not in TABLES:
         raise APIError('kind inválido')
@@ -78,6 +106,13 @@ def validate_change(change):
     payload = change.get('payload')
     if not isinstance(payload, dict):
         raise APIError('payload debe ser objeto')
+    if kind == 'marca_privada':
+        valid_date(key)
+        if set(payload) - {'emoji'}:
+            raise APIError('Marca admite sólo emoji')
+        if deleted is None or 'emoji' in payload:
+            if not isinstance(payload.get('emoji'), str) or not 1 <= len(payload['emoji']) <= 16:
+                raise APIError('Marca requiere emoji de 1 a 16 caracteres')
     if deleted is None:
         required = {'days': ('meet', 'note'), 'notes': ('text',), 'settings': ('theme',),
                     'collages': ('template', 'caption', 'slots')}.get(kind, ())
@@ -91,6 +126,8 @@ def validate_change(change):
             raise APIError('settings.theme debe ser texto')
         if kind == 'days' and (not isinstance(payload['note'], str) or type(payload['meet']) is not bool):
             raise APIError('days requiere meet boolean y note texto')
+        if kind == 'agenda':
+            validate_agenda(payload)
     return kind, key, json_text(payload), updated, deleted
 
 
@@ -182,6 +219,8 @@ class Store:
             db.execute('CREATE TABLE IF NOT EXISTS login_attempts (username TEXT NOT NULL, ip TEXT NOT NULL, failures INTEGER NOT NULL, blocked_until INTEGER NOT NULL, PRIMARY KEY(username,ip))')
             db.execute('CREATE TABLE IF NOT EXISTS blobs (id TEXT PRIMARY KEY, filename TEXT NOT NULL, mime TEXT NOT NULL, digest TEXT NOT NULL)')
             db.execute('CREATE TABLE IF NOT EXISTS migrations (sha256 TEXT PRIMARY KEY, imported_at INTEGER NOT NULL)')
+            if db.execute('PRAGMA user_version').fetchone()[0] < SCHEMA_VERSION:
+                db.execute(f'PRAGMA user_version={SCHEMA_VERSION}')
             db.commit()
         os.chmod(self.db, 0o600)
 
@@ -266,11 +305,26 @@ class Store:
         with self.lock, self.connection() as db:
             db.execute('DELETE FROM sessions WHERE username=?', (self.username(username),))
 
-    def _apply(self, db, validated):
+    def _apply(self, db, validated, actor=None):
         accepted = []
         for kind, key, payload, updated, deleted in validated:
             table = TABLES[kind]
             previous = db.execute(f'SELECT * FROM {table} WHERE id=?', (key,)).fetchone()
+            if kind == 'agenda':
+                document = json.loads(payload)
+                old = json.loads(previous['payload']) if previous else None
+                # Check ownership before LWW, including stale/tombstone writes.
+                # Connection rollback makes a foreign write fail the whole batch.
+                if actor is not None:
+                    if actor not in ('agus', 'amor') or (old is not None and old.get('owner') != actor):
+                        raise APIError('No puede modificar una agenda ajena', 403)
+                    if document.get('owner', actor) != actor:
+                        raise APIError('No puede asignar una agenda ajena', 403)
+                    document['owner'] = actor
+                if deleted is not None and old is not None:
+                    # Preserve ownership/privacy on minimal deletion tombstones.
+                    document = {**old, **document}
+                payload = json_text(document)
             # Timestamp wins; tombstone wins ties, then a stable payload order for convergence.
             incoming = (updated, deleted is not None, deleted or 0, payload)
             existing = None if previous is None else (previous['updated_at'], previous['deleted_at'] is not None, previous['deleted_at'] or 0, previous['payload'])
@@ -281,7 +335,7 @@ class Store:
             accepted.append({'kind': kind, 'id': key, 'updated_at': updated})
         return accepted
 
-    def sync(self, since=0, changes=None):
+    def sync(self, since=0, changes=None, actor=None):
         integer(since, 'since')
         changes = [] if changes is None else changes
         if not isinstance(changes, list) or len(changes) > 2000:
@@ -292,11 +346,16 @@ class Store:
             cursor = db.execute('SELECT COALESCE(MAX(seq),0) FROM sequence').fetchone()[0]
             if since > cursor:
                 raise APIError('Cursor posterior al servidor; resincronice desde 0', 409)
-            accepted = self._apply(db, validated)
+            accepted = self._apply(db, validated, actor=actor)
             rows = []
             for kind, table in TABLES.items():
                 for row in db.execute(f'SELECT * FROM {table} WHERE server_seq>?', (since,)):
-                    rows.append((row['server_seq'], {'kind': kind, 'id': row['id'], 'payload': json.loads(row['payload']), 'updated_at': row['updated_at'], 'deleted_at': row['deleted_at']}))
+                    payload = json.loads(row['payload'])
+                    if kind == 'agenda' and actor is not None and payload.get('owner') != actor and payload.get('private'):
+                        # Allowlist prevents unknown legacy/detail fields leaking.
+                        payload = {field: payload[field] for field in ('owner', 'start_date', 'end_date', 'start_time', 'end_time', 'private') if field in payload}
+                        payload['title'] = 'Ocupado/a'
+                    rows.append((row['server_seq'], {'kind': kind, 'id': row['id'], 'payload': payload, 'updated_at': row['updated_at'], 'deleted_at': row['deleted_at']}))
             cursor = db.execute('SELECT COALESCE(MAX(seq),0) FROM sequence').fetchone()[0]
             db.commit()
             return {'cursor': cursor, 'changes': [row for _, row in sorted(rows)], 'accepted': accepted, 'server_time': now_ms()}
@@ -386,7 +445,7 @@ class Store:
             if not isinstance(payload, dict):
                 raise APIError('Registro de respaldo inválido')
             changes.append({'kind': kind, 'id': key, 'payload': payload, 'updated_at': payload.get('updated_at', timestamp), 'deleted_at': payload.get('deleted_at')})
-        for kind in ('events', 'ideas', 'photos'):
+        for kind in ('events', 'ideas', 'photos', 'agenda'):
             entries = state.get(kind, [])
             if not isinstance(entries, list):
                 raise APIError(kind + ' debe ser array')
@@ -394,7 +453,7 @@ class Store:
                 if not isinstance(payload, dict):
                     raise APIError('Registro inválido')
                 add(kind, payload.get('id'), payload)
-        for kind in ('days', 'notes'):
+        for kind in ('days', 'notes', 'marca_privada'):
             entries = state.get(kind, {})
             if not isinstance(entries, dict):
                 raise APIError(kind + ' debe ser objeto')
@@ -425,8 +484,8 @@ class Store:
             return {'imported': len(accepted), 'duplicate': False}
 
 
-PUBLIC = {'index.html', 'sync.js', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'favicon.ico', 'favicon.png', 'favicon.svg'}
-CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+PUBLIC = {'index.html', 'sync.js', 'features.js', 'features.css', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'favicon.ico', 'favicon.png', 'favicon.svg'}
+CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -531,18 +590,33 @@ class Handler(BaseHTTPRequestHandler):
         store = self.server.store
         if path == '/api/health' and method in ('GET', 'HEAD'):
             return self.respond(200, {'ok': True})
-        if path.startswith('/api/') or path.startswith('/uploads/'):
+        if path in ('/api', '/uploads') or path.startswith('/api/') or path.startswith('/uploads/'):
             body = None
             if method not in ('GET', 'HEAD'):
                 # Consume bounded recognized request bodies before CSRF rejection. This
                 # avoids dropping the error response with an unread-body TCP reset.
-                if path == '/api/sync' and method == 'POST':
+                if path == '/api/login' and method == 'POST':
+                    body = self.read_json(8192)
+                elif path == '/api/sync' and method == 'POST':
                     body = self.read_json(MAX_SYNC)
                 elif path.startswith('/api/photos/') and method in ('POST', 'PUT'):
                     body = self.read_json(MAX_ENCODED + 1024)
+            if path == '/api/login' and method == 'POST':
                 self.csrf()
+                token, username = store.login(body.get('username'), body.get('password'), self.client_address[0])
+                return self.respond(200, {'username': username, 'displayName': {'agus': 'Agus', 'amor': 'Agos'}.get(username, username)},
+                                    headers={'Set-Cookie': self.session_cookie(token, SESSION_SECONDS)})
+            token = self.token()
+            username = store.session(token)
+            if username is None:
+                raise APIError('Inicie sesión', 401)
+            if method not in ('GET', 'HEAD'):
+                self.csrf()
+            if path == '/api/logout' and method == 'POST':
+                store.logout(token)
+                return self.respond(200, {'ok': True}, headers={'Set-Cookie': self.session_cookie('', 0)})
             if path == '/api/session' and method in ('GET', 'HEAD'):
-                return self.respond(200, {'username': 'Compartido', 'authentication': False})
+                return self.respond(200, {'username': username, 'displayName': {'agus': 'Agus', 'amor': 'Agos'}.get(username, username)})
             if path == '/api/sync':
                 if method == 'GET':
                     query = parse_qs(urlsplit(self.path).query)
@@ -550,11 +624,11 @@ class Handler(BaseHTTPRequestHandler):
                         since = int(query.get('since', ['0'])[0])
                     except ValueError:
                         raise APIError('since inválido')
-                    return self.respond(200, store.sync(since, []))
+                    return self.respond(200, store.sync(since, [], actor=username))
                 if method == 'POST':
                     if 'since' not in body or not isinstance(body.get('changes'), list):
                         raise APIError('Se requieren since y changes (array)')
-                    return self.respond(200, store.sync(body['since'], body['changes']))
+                    return self.respond(200, store.sync(body['since'], body['changes'], actor=username))
             if path.startswith('/api/photos/') and method in ('POST', 'PUT'):
                 return self.respond(200, store.upload(path[len('/api/photos/'):], body.get('image')))
             if path.startswith('/uploads/') and method in ('GET', 'HEAD'):

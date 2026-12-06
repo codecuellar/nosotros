@@ -234,8 +234,9 @@ class HTTPTests(unittest.TestCase):
         status, headers, raw = self.request('POST', '/api/login', {'username': 'tester', 'password': 'test-password-long'})
         self.assertEqual(status, 200, raw)
         cookie = headers['Set-Cookie']
-        for flag in ('HttpOnly', 'Secure', 'SameSite=Lax', 'Path=/', 'Max-Age=7776000'):
+        for flag in ('HttpOnly', 'SameSite=Lax', 'Path=/', 'Max-Age=7776000'):
             self.assertIn(flag, cookie)
+        self.assertNotIn('; Secure', cookie)  # This fixture uses direct HTTP.
         return cookie.split(';')[0]
 
     def test_public_shell_minimal_health_and_private_routes(self):
@@ -252,7 +253,7 @@ class HTTPTests(unittest.TestCase):
 
     def test_login_session_sync_upload_and_revocation(self):
         cookie = self.login()
-        self.assertEqual(json.loads(self.request('GET', '/api/session', cookie=cookie)[2]), {'username': 'tester'})
+        self.assertEqual(json.loads(self.request('GET', '/api/session', cookie=cookie)[2]), {'username': 'tester', 'displayName': 'tester'})
         result = self.request('POST', '/api/sync', {'since': 0, 'changes': [change(key='http-row')]}, cookie=cookie)
         self.assertEqual(result[0], 200, result[2])
         self.assertEqual(self.request('POST', '/api/photos/http-pic', {'image': image()}, cookie=cookie)[0], 200)
