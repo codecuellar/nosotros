@@ -30,7 +30,7 @@ async function request(route, mode = 'cors', method = 'GET') {
 }
 (async () => {
   await lifecycle('install');
-  assert.deepEqual(writes, ['/', '/index.html', '/sync.js', '/features.js', '/features.css', '/manifest.json', '/icon-192.png', '/icon-512.png']);
+  assert.deepEqual(writes, ['/', '/index.html', '/sync.js', '/features.js', '/features.css', '/ascii-intro.js', '/ascii-intro.css', '/ascii-art.js', '/ascii-art.css', '/manifest.json', '/icon-192.png', '/icon-512.png']);
   await lifecycle('activate');
   assert.deepEqual(deleted, ['nosotros-shell-old']);
   for (const route of ['/api', '/api/session', '/api/health', '/uploads/a.png', '/secret', '/?x=1', 'https://other.test/']) {
@@ -48,5 +48,5 @@ async function request(route, mode = 'cors', method = 'GET') {
   assert.equal(await (await request('/', 'navigate')).text(), 'shell');
   assert.equal(await (await request('/sync.js')).text(), 'shell');
   assert.equal(await request('/api/session', 'navigate'), null);
-  console.log('PASS SW: exact 8-entry shell, scoped cleanup, 8 bypasses, 401/503 uncached, offline navigation/assets, API never fallback.');
+  console.log('PASS SW: exact 12-entry ASCII shell, scoped cleanup, 8 bypasses, 401/503 uncached, offline navigation/assets, API never fallback.');
 })().catch(error => { console.error(error); process.exitCode = 1; });

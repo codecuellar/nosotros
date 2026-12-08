@@ -484,7 +484,7 @@ class Store:
             return {'imported': len(accepted), 'duplicate': False}
 
 
-PUBLIC = {'index.html', 'sync.js', 'features.js', 'features.css', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'favicon.ico', 'favicon.png', 'favicon.svg'}
+PUBLIC = {'index.html', 'sync.js', 'features.js', 'features.css', 'ascii-intro.js', 'ascii-intro.css', 'ascii-art.js', 'ascii-art.css', 'CREDITOS.md', 'sw.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'favicon.ico', 'favicon.png', 'favicon.svg'}
 CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https: http:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
 
 

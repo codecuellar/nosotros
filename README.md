@@ -76,18 +76,29 @@ scp -r 'moto:~/nosotros-private/respaldos' './Copias-Nosotros/'
 
 La guía del servidor incluye copia manual, restauración segura y configuración HTTPS. Ni el repositorio ni GitHub contienen la base, fotos, contraseñas, JSON privado o estado de Tailscale.
 
+## Arte ASCII e introducción
+
+- Intro original en Canvas 2D: árbol 3D por etapas, nieve, estrella, cinta, base, regalos y adornos. Dura 11,5 segundos y no se puede saltear. Si falla, el acceso se libera como máximo a los 20 segundos; con movimiento reducido muestra la escena estática durante 3 segundos.
+- En `CONFIG.asciiIntro`, `mode` admite `auto`, `christmas` y `romantic`. Automático: árbol del 1 de noviembre al 6 de enero; corazón el resto del año. `durationMs` configura la duración, `maxPoints` limita puntos y `dpr` limita resolución. Valores recomendados: `11500`, `2400` y `1.5`.
+- Fecha local en español de Argentina; Navidad usa días civiles, sin errores por horario de verano. El 24 muestra Nochebuena, el 25 Feliz Navidad y después cuenta hacia el año siguiente.
+- Tile **Arte ASCII**: ilustraciones originales, repetición del árbol completo y conversor de fotos. Permite elegir una foto del álbum o un archivo local, ancho, alfabeto y monocromo/color.
+- **Guardar en galería** incorpora el PNG resultante como una foto normal con leyenda `ASCII · …`. Usa la misma cola offline, sincronización, respaldos y Polaroids. Elegir un archivo no sube automáticamente la foto original. También permite descargar PNG e imprimir en A4.
+- Sin CDN, registro, claves ni dependencias nuevas. Renderer con atlas de glifos, profundidad ordenada, límite de puntos/DPR y objetivo de 30 fps. Las pruebas de emulación no garantizan rendimiento en un teléfono físico.
+- Investigación y licencias: [CREDITOS.md](CREDITOS.md). La implementación final es propia; no se copió código del reel ni de los repositorios investigados.
+- Respaldos previos en `respaldo/pre-ascii/`, excluidos de Git. El despliegue valida todos los archivos antes de reiniciar únicamente `nosotros`; si falla, restaura el código anterior sin reemplazar recuerdos nuevos.
+
 ## Verificación
 
-Backend con datos sintéticos aislados:
+Contrato del service worker, sin datos personales:
 
 ```bash
-python -m unittest discover -s server -p 'test_*.py' -v
+node server-ops/verify-sw.cjs
 ```
 
-También se ejercitaron dos sesiones de navegador distintas, evento y foto compartidos, acceso anónimo bloqueado, PWA con servidor de pruebas realmente apagado, cola offline y recuperación automática. Se verificó en el Moto que ambas cuentas leen las dos fotos originales con bytes idénticos al JSON y que cerrar sesión revoca el acceso. Evidencias y herramientas locales se excluyen de Git.
+La verificación ASCII se realiza con SQLite temporal, dos contextos de navegador sin cookies de autenticación, PNG sintético y Chromium/WebKit. Incluye fechas, intro no salteable, conversión, PNG/A4 y recepción desde el segundo dispositivo, además de recarga offline. Evidencias y herramientas locales se excluyen de Git. Las pruebas históricas de autenticación corresponden al modo anterior; no describen el acceso actual sin contraseña.
 
 ## Archivos y seguridad
 
 `index.html` conserva la presentación; `sync.js` implementa persistencia compartida; `server/` contiene API, administración y copias; `server-ops/` contiene scripts Termux y Tailscale; `manifest.json`, `sw.js` e íconos permiten el arranque offline. La versión anterior está guardada localmente como `respaldo/index-localstorage.html`, fuera del commit. Los originales del directorio padre no se modificaron.
 
-Para instalar desde cero: clonar el repo, seguir la guía de servidor, crear las dos cuentas e iniciar antes de exponer HTTPS. Nunca publicar `data/`, `uploads/`, `.env`, `respaldos/` ni claves de Tailscale. El código es público, los recuerdos no.
+Para instalar desde cero: clonar el repo, seguir la guía de servidor e iniciar con datos fuera del repositorio. No es necesario crear cuentas. Nunca publicar `data/`, `uploads/`, `.env`, `respaldo/`, `respaldos/` ni claves de Tailscale. El código es público; los recuerdos quedan en el Moto y son accesibles a quienes alcancen su puerto por LAN/Tailscale.

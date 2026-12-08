@@ -1,0 +1,66 @@
+/* Nosotros · Papel cálido y tinta de caracteres. Todo queda dentro de #v-ascii. */
+#v-ascii, #v-ascii *, #v-ascii *::before, #v-ascii *::after { box-sizing: border-box; }
+#v-ascii { --ascii-paper: #fff5e8; --ascii-ink: #4a1628; --ascii-muted: #77515b; }
+#v-ascii .ascii-heading { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+#v-ascii .ascii-eyebrow { font: 600 10px/1.6 var(--sans, sans-serif); letter-spacing: .16em; text-transform: uppercase; margin: 0 0 10px; }
+#v-ascii .ascii-heading h2 { margin-bottom: 8px; }
+#v-ascii .ascii-heading p { max-width: 570px; }
+#v-ascii .ascii-button { min-height: 46px; padding: 12px 17px; border: 1px solid currentColor; border-radius: 12px; background: transparent; color: inherit; font: 600 14px/1.4 var(--sans, sans-serif); cursor: pointer; touch-action: manipulation; }
+#v-ascii .ascii-button:hover:not(:disabled) { background: #b0122810; }
+#v-ascii .ascii-button:disabled { cursor: not-allowed; opacity: .5; }
+#v-ascii .ascii-replay { flex-shrink: 0; color: var(--cream, #fff1e0); }
+#v-ascii .ascii-replay:hover:not(:disabled) { background: #ffffff12; }
+#v-ascii .ascii-gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 28px 0 40px; }
+#v-ascii .ascii-card { position: relative; min-width: 0; background: var(--ascii-paper); color: var(--ascii-ink); padding: 24px 16px 22px; border-radius: 4px 20px 4px 20px; border: 1px solid #e4bdb5; box-shadow: 0 8px 24px #24040b12; text-align: center; }
+#v-ascii .ascii-card-number { position: absolute; top: 14px; left: 16px; color: #996a73; font: 11px/1 monospace; letter-spacing: .1em; }
+#v-ascii .ascii-card pre { display: flex; justify-content: center; align-items: center; min-height: 216px; margin: 12px 0 16px; overflow: hidden; white-space: pre; font: 13px/1.35 'Courier New', monospace; letter-spacing: 0; color: var(--wine, #4a0610); animation: ascii-breathe 7s ease-in-out infinite; animation-delay: var(--ascii-delay, 0s); }
+#v-ascii .ascii-card h3 { margin: 0 0 7px; font: 600 20px/1.25 var(--serif, Georgia, serif); }
+#v-ascii .ascii-card p { margin: 0 auto; max-width: 240px; color: var(--ascii-muted); font-size: 13px; line-height: 1.6; }
+#v-ascii .ascii-workshop { background: var(--ascii-paper); color: var(--ascii-ink); border: 1px solid #e4bdb5; border-radius: 20px; padding: 30px; margin-bottom: 24px; }
+#v-ascii .ascii-workshop-intro { max-width: 670px; margin-bottom: 28px; }
+#v-ascii .ascii-workshop-intro h3 { margin: 0 0 12px; font: 400 32px/1.15 var(--serif, Georgia, serif); }
+#v-ascii .ascii-workshop-intro > p:last-child { margin: 0; color: var(--ascii-muted); font-size: 14px; line-height: 1.65; }
+#v-ascii .ascii-workspace { display: grid; grid-template-columns: minmax(220px, .8fr) minmax(0, 1.3fr); gap: 30px; align-items: start; }
+#v-ascii .ascii-settings, #v-ascii .ascii-output { display: flex; min-width: 0; flex-direction: column; align-items: stretch; }
+#v-ascii label { display: block; color: var(--ascii-ink); font-size: 13px; font-weight: 650; line-height: 1.5; margin: 14px 0 7px; }
+#v-ascii .ascii-settings > label:first-child { margin-top: 0; }
+#v-ascii input, #v-ascii select { width: 100%; min-width: 0; max-width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid #bb8d97; border-radius: 9px; background: #fffdf7; color: var(--ascii-ink); font: 15px/1.5 var(--sans, sans-serif); }
+#v-ascii input[type=file] { font-size: 12px; padding: 8px; }
+#v-ascii input[type=file]::file-selector-button { min-height: 46px; padding: 8px 12px; margin-right: 8px; border: 0; border-radius: 6px; color: var(--ascii-ink); background: #f3dce0; font: inherit; cursor: pointer; }
+#v-ascii small, #v-ascii .ascii-or { color: var(--ascii-muted); font-size: 12px; line-height: 1.5; margin-top: 8px; }
+#v-ascii .ascii-or { text-align: center; margin: 17px 0 0; }
+#v-ascii .ascii-primary { color: var(--cream, #fff1e0); background: var(--wine, #4a0610); border-color: var(--wine, #4a0610); }
+#v-ascii .ascii-primary:hover:not(:disabled) { color: var(--cream, #fff1e0); background: #712039; }
+#v-ascii #asciiConvert { margin-top: 24px; }
+#v-ascii .ascii-canvas-wrap { position: relative; display: grid; place-items: center; min-height: 260px; padding: 12px; border: 1px solid #432a31; border-radius: 10px; background: #080608; overflow: hidden; }
+#v-ascii #asciiCanvas { display: block; max-width: 100%; width: auto; height: auto; max-height: 600px; object-fit: contain; }
+#v-ascii #asciiCanvas[hidden], #v-ascii #asciiPlaceholder[hidden] { display: none; }
+#v-ascii #asciiPlaceholder { text-align: center; margin: 0; color: var(--rose, #ffc6e0); font: 22px/1.4 var(--serif, Georgia, serif); }
+#v-ascii #asciiPlaceholder span { color: #d9bbca; font-size: 16px; }
+#v-ascii #asciiStatus { min-height: 3em; margin: 12px 0 0; color: var(--ascii-muted); font-size: 12px; line-height: 1.6; overflow-wrap: anywhere; }
+#v-ascii .ascii-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+#v-ascii .ascii-actions > button { flex: 1 1 150px; }
+#v-ascii :is(button, input, select):focus-visible { outline: 3px solid #b95e16; outline-offset: 3px; }
+#v-ascii .ascii-replay:focus-visible { outline-color: var(--cream, #fff1e0); }
+@keyframes ascii-breathe { 0%, 100% { opacity: 1; transform: translateY(0); } 50% { opacity: .82; transform: translateY(-3px); } }
+@media (max-width: 850px) {
+  #v-ascii .ascii-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #v-ascii .ascii-workspace { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+}
+@media (max-width: 500px) {
+  #v-ascii .ascii-heading { align-items: start; flex-direction: column; gap: 12px; }
+  #v-ascii .ascii-gallery { gap: 12px; margin: 24px 0 30px; }
+  #v-ascii .ascii-card { padding: 20px 8px 18px; border-radius: 4px 14px 4px 14px; }
+  #v-ascii .ascii-card-number { left: 10px; top: 10px; font-size: 10px; }
+  #v-ascii .ascii-card pre { font-size: clamp(7px, 2vw, 10px); min-height: 145px; margin: 12px 0; }
+  #v-ascii .ascii-card h3 { font-size: 17px; }
+  #v-ascii .ascii-card p { font-size: 11px; line-height: 1.5; }
+  #v-ascii .ascii-workshop { padding: 22px 16px; border-radius: 15px; }
+  #v-ascii .ascii-workshop-intro h3 { font-size: 28px; }
+  #v-ascii .ascii-actions > button { flex-basis: 100%; }
+  #v-ascii .ascii-canvas-wrap { min-height: 210px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #v-ascii .ascii-card pre { animation: none; transform: none; opacity: 1; }
+  #v-ascii :is(button, input, select) { transition: none; }
+}

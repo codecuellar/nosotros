@@ -14,6 +14,8 @@
 <script>
 // ♥ EDITÁ ESTO: no hace falta cambiar el resto del archivo. No pongas información sensible: el código es público.
 const CONFIG = {
+  // Intro: auto del 1/11 al 6/1; forzar con 'christmas' o 'romantic'.
+  asciiIntro: {mode:'auto',durationMs:11500,maxPoints:2400,dpr:1.5},
   marca_privadaEmoji: '▫️',
   nombres: ['Agus', 'Mi amor'],
   bienvenida: 'De todos los planes del mundo, mi favorito sos vos.',
@@ -55,6 +57,8 @@ button,input,textarea,select{font:inherit}button,a,input,textarea,select{-webkit
 .sync-status{font-size:12px;text-align:center;padding:5px 14px;background:var(--panel);color:var(--cream);flex:none}.login-screen{position:fixed;inset:0;z-index:10;overflow:auto;display:grid;place-items:center;padding:24px;background:var(--bg)}.login-paper{width:min(100%,410px);margin:auto}.login-paper h2,.login-paper>p{text-align:center}.pending-photo{display:block;font-size:11px;color:#873b50;margin-top:7px}
 </style>
 <link rel="stylesheet" href="/features.css">
+<link rel="stylesheet" href="/ascii-intro.css">
+<link rel="stylesheet" href="/ascii-art.css">
 </head>
 <body>
 <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden" xmlns="http://www.w3.org/2000/svg"><defs>
@@ -77,6 +81,7 @@ button,input,textarea,select{font:inherit}button,a,input,textarea,select{-webkit
 <div id="storageWarning" role="alert" hidden></div>
 <main id="main"><div class="content">
 <section id="v-home" class="view on" aria-label="Inicio"></section>
+<section id="v-ascii" class="view" aria-label="Arte ASCII"></section>
 <section id="v-cal" class="view" aria-label="Calendario"></section>
 <section id="v-ideas" class="view" aria-label="Planes por hacer"></section>
 <section id="v-photos" class="view" aria-label="Fotos y Polaroids"></section>
@@ -90,7 +95,14 @@ button,input,textarea,select{font:inherit}button,a,input,textarea,select{-webkit
 <button data-nav="photos" onclick="go('photos')"><svg><use href="#i-photo"/></svg>Fotos</button>
 <button data-nav="collage" onclick="go('collage')"><svg><use href="#i-collage"/></svg>Collage</button>
 </nav></div>
-<div id="welcome" class="welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" tabindex="-1"><div class="welcome-inner"><svg class="welcome-art" aria-hidden="true"><use href="#art-love"/></svg><p>Un lugarcito para</p><h2 id="welcomeTitle"></h2><p id="welcomeMessage"></p><button class="skip" onclick="skipWelcome()">Entrar · tocá para saltar</button><div class="progress" aria-hidden="true"><i></i></div></div></div>
+<div id="welcome" class="welcome" role="dialog" aria-modal="true" aria-label="Un instante para nosotros" tabindex="-1" style="background:#000"></div>
+<script>
+// Independiente del renderizador: incluso si no carga o falla, nunca bloquea la app.
+window.__introFailsafe=function(){const w=document.getElementById('welcome');if(w){w.hidden=true;w.inert=true;}const app=document.getElementById('app');if(app)app.inert=false;for(const s of ['#main','.top','.nav'])document.querySelector(s)?.removeAttribute('inert');};
+document.getElementById('app').inert=true;
+window.__introWatchdog=setTimeout(()=>window.__introFailsafe(),20000);
+window.addEventListener('asciiintro:finished',()=>clearTimeout(window.__introWatchdog),{once:true});
+</script>
 <dialog class="dialog" id="modal" aria-labelledby="modalTitle"><div class="dialog-inner"><div class="dialog-head"><h2 id="modalTitle"></h2><button class="iconbtn" onclick="closeModal()" aria-label="Cerrar ventana">✕</button></div><div id="modalBody"></div></div></dialog>
 <div id="fx" aria-hidden="true"></div><div id="toast" class="toast" role="status" aria-live="polite"></div><div id="printArea"></div>
 <input type="file" id="importFile" accept="application/json,.json" hidden>
@@ -126,14 +138,12 @@ function celebrate(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)r
 function modal(title,body){const d=$('#modal');$('#modalTitle').textContent=title;$('#modalBody').innerHTML=body;if(!d.open){modalReturn=document.activeElement;d.showModal();}d.scrollTop=0;const focusTarget=$('#modalBody [autofocus]');if(focusTarget)focusTarget.focus();}
 function closeModal(){const d=$('#modal');if(d.open)d.close();if(modalReturn?.isConnected)modalReturn.focus();}
 $('#modal').addEventListener('click',e=>{if(e.target===$('#modal')){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeModal();}});
-function go(v){if(loading){toast('Estamos abriendo sus recuerdos…');return;}if(!['home','cal','ideas','photos','collage','settings'].includes(v))return;view=v;$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('[data-nav]').forEach(b=>{if(b.dataset.nav===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});renderView();$('#main').scrollTop=0;}
-function renderView(){({home:renderHome,cal:renderCalendar,ideas:renderIdeas,photos:renderPhotos,collage:renderCollage,settings:renderSettings})[view]();}
+function go(v){if(loading){toast('Estamos abriendo sus recuerdos…');return;}if(!['home','cal','ideas','photos','collage','settings','ascii'].includes(v))return;view=v;$$('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));$$('[data-nav]').forEach(b=>{if(b.dataset.nav===v)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});renderView();$('#main').scrollTop=0;}
+function renderView(){({home:renderHome,cal:renderCalendar,ideas:renderIdeas,photos:renderPhotos,collage:renderCollage,settings:renderSettings,ascii:()=>window.renderAsciiArt?window.renderAsciiArt():toast('No se pudo cargar Arte ASCII. Volvé a Inicio y recargá con conexión.')})[view]();}
 function refresh(){renderView();}
 function actualTheme(){const setting=state.settings.theme==='auto'?CONFIG.tema:state.settings.theme;return setting==='auto'?(CONFIG.mesesFiestas.includes(new Date().getMonth()+1)?'fiestas':'romantico'):setting;}
 function setTheme(){document.body.dataset.season=actualTheme();document.querySelector('meta[name=theme-color]').content=actualTheme()==='fiestas'?'#6d0a18':'#572637';$('#fx').innerHTML='';if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(let i=0;i<15;i++){const f=document.createElement('span');f.className='flake';f.textContent=actualTheme()==='fiestas'?'✦':'♥';f.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*9}px;animation-duration:${12+Math.random()*12}s;animation-delay:-${Math.random()*20}s`;$('#fx').append(f);}}
-function skipWelcome(){const w=$('#welcome');if(w.classList.contains('out'))return;w.classList.add('out');w.setAttribute('aria-hidden','true');w.inert=true;$('#main').removeAttribute('inert');$('.nav').removeAttribute('inert');$('.top').removeAttribute('inert');$('.nav button').focus({preventScroll:true});}
-$('#welcomeTitle').textContent=CONFIG.nombres.join(' & ');$('#welcomeMessage').textContent=CONFIG.bienvenida;$('#couple').textContent=CONFIG.nombres.join(' & ')+' · de a dos, siempre';
-$('#main').setAttribute('inert','');$('.nav').setAttribute('inert','');$('.top').setAttribute('inert','');$('#welcome').focus();$('#welcome').addEventListener('click',skipWelcome);$('#welcome').addEventListener('keydown',e=>{if(e.key==='Escape'||e.key==='Enter'||e.key===' ')skipWelcome();});$('#welcome .progress i').style.animationDuration=CONFIG.bienvenidaMs+'ms';setTimeout(skipWelcome,Math.max(5000,Math.min(6000,CONFIG.bienvenidaMs)));
+$('#couple').textContent=CONFIG.nombres.join(' & ')+' · de a dos, siempre';
 function shiftMonth(n){cur=dateAt(cur.getFullYear(),cur.getMonth()+n);refresh();}
 function monthBar(){return `<div class="monthbar"><button class="iconbtn" aria-label="Mes anterior" onclick="shiftMonth(-1)">‹</button><h2>${MONTHS[cur.getMonth()]} ${cur.getFullYear()}</h2><button class="iconbtn" aria-label="Mes siguiente" onclick="shiftMonth(1)">›</button></div>`;}
 function activeEvents(k){return state.events.filter(e=>e.date===k&&e.status!=='cancelled');}
@@ -147,6 +157,7 @@ function renderHome(){const next=state.events.filter(e=>e.date>=today()&&e.statu
 <button class="tile question-tile wide" onclick="surprise()"><strong>Sorprendeme</strong><small>Una idea para nuestra próxima vez</small>${icon('art-letter','tile-art')}</button>
 <button class="tile note-tile" onclick="daily()"><strong>${actualTheme()==='fiestas'?'Pequeños regalos':'Nuestro ritual'}</strong><small class="caption">Un detalle cada día</small></button>
 <button class="tile" style="background:var(--pist)" onclick="filter='visitar';go('ideas')"><strong>Lugares</strong><small class="caption">Nos quedan tantos por descubrir</small></button>
+<button class="tile wide ascii-tile" onclick="go('ascii')" style="background:#102b22;color:#fff1e0"><strong>Arte ASCII</strong><small class="caption">Pequeños mundos, carácter por carácter.<br>Convertí nuestras fotos en arte.</small><span aria-hidden="true" style="position:absolute;right:18px;top:12px;font:26px monospace;color:#e8b85a">{ ♥ }</span></button>
 </div><div class="summary">${icon('i-heart')}<div><strong>${nextDate?(nextDate===today()?'Hoy nos toca compartir':'Nuestra próxima cita'):'¿Cuándo nos vemos?'}</strong><p>${nextDate?esc(fd(nextDate))+(next?.date===nextDate?' · '+esc(next.title):''):'Marquen un día y regálense algo de tiempo.'}</p></div></div><p class="footer-note">Lo cotidiano, con vos, es extraordinario.</p>`;}
 function easter(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;return dateAt(y,Math.floor(n/31)-1,n%31+1);}
 function holiday(k){const exact=CONFIG.feriados.find(h=>h.fecha===k||h.fecha===k.slice(-5));if(exact)return {name:exact.nombre,review:false};if(CONFIG.calcularCarnavalYPascua){const year=parseDate(k).getFullYear(),e=easter(year);for(const [offset,name] of [[-48,'Lunes de Carnaval'],[-47,'Martes de Carnaval'],[-2,'Viernes Santo']]){const d=new Date(e);d.setDate(d.getDate()+offset);if(iso(d)===k)return {name,review:false};}}const r=CONFIG.feriadosARevisar.find(h=>h.fecha===k.slice(-5));return r?{name:r.nombre,review:true}:null;}
@@ -234,5 +245,7 @@ $('#importFile').onchange=async e=>{const file=e.target.files[0];e.target.value=
 </script>
 <script src="/sync.js"></script>
 <script src="/features.js"></script>
+<script src="/ascii-art.js"></script>
+<script src="/ascii-intro.js" onerror="window.__introFailsafe()"></script>
 </body>
 </html>
