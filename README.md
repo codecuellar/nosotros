@@ -78,12 +78,12 @@ La guía del servidor incluye copia manual, restauración segura y configuració
 
 ## Arte ASCII e introducción
 
-- Intro original en Canvas 2D: árbol 3D por etapas, nieve, estrella, cinta, base, regalos y adornos. Dura 11,5 segundos y no se puede saltear. Si falla, el acceso se libera como máximo a los 20 segundos; con movimiento reducido muestra la escena estática durante 3 segundos.
-- En `CONFIG.asciiIntro`, `mode` admite `auto`, `christmas` y `romantic`. Automático: árbol del 1 de noviembre al 6 de enero; corazón el resto del año. `durationMs` configura la duración, `maxPoints` limita puntos y `dpr` limita resolución. Valores recomendados: `11500`, `2400` y `1.5`.
+- Intro original en Canvas 2D: árbol 3D denso por etapas, nieve, estrella, cinta, base, regalos y adornos. Construcción y texto: 11,5 segundos. Después espera **5 segundos con TODO el texto visible** y hace un fundido de 520 ms. No se puede saltear. Si falla, el acceso se libera como máximo a los 20 segundos; con movimiento reducido muestra la escena estática y el texto completo durante 5 segundos.
+- En `CONFIG.asciiIntro`, `mode` admite `auto`, `christmas` y `romantic`. Automático: árbol del 1 de noviembre al 6 de enero; corazón el resto del año. `durationMs` configura construcción/texto, `holdMs: 5000` la pausa de lectura, `maxPoints: 20000` limita puntos y `dpr: 1.5` limita resolución.
 - Fecha local en español de Argentina; Navidad usa días civiles, sin errores por horario de verano. El 24 muestra Nochebuena, el 25 Feliz Navidad y después cuenta hacia el año siguiente.
 - Tile **Arte ASCII**: ilustraciones originales, repetición del árbol completo y conversor de fotos. Permite elegir una foto del álbum o un archivo local, ancho, alfabeto y monocromo/color.
 - **Guardar en galería** incorpora el PNG resultante como una foto normal con leyenda `ASCII · …`. Usa la misma cola offline, sincronización, respaldos y Polaroids. Elegir un archivo no sube automáticamente la foto original. También permite descargar PNG e imprimir en A4.
-- Sin CDN, registro, claves ni dependencias nuevas. Renderer con atlas de glifos, profundidad ordenada, límite de puntos/DPR y objetivo de 30 fps. Las pruebas de emulación no garantizan rendimiento en un teléfono físico.
+- Sin CDN, registro, claves ni dependencias nuevas. Renderer con atlas de glifos, cuadrícula de caracteres, buffer de profundidad, límite de puntos/DPR y objetivo de 30 fps. Las pruebas de emulación no garantizan rendimiento en un teléfono físico.
 - Investigación y licencias: [CREDITOS.md](CREDITOS.md). La implementación final es propia; no se copió código del reel ni de los repositorios investigados.
 - Respaldos previos en `respaldo/pre-ascii/`, excluidos de Git. El despliegue valida todos los archivos antes de reiniciar únicamente `nosotros`; si falla, restaura el código anterior sin reemplazar recuerdos nuevos.
 

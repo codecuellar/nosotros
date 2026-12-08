@@ -2,7 +2,7 @@
 // Only the PUBLIC shell belongs in CacheStorage. Private photos/data are owned
 // by the frontend's IndexedDB flow, never by this service worker.
 const CACHE_PREFIX = 'nosotros-shell-';
-const CACHE = `${CACHE_PREFIX}v6-ascii`;
+const CACHE = `${CACHE_PREFIX}v7-ascii-detalle`;
 const SHELL = ['/', '/index.html', '/sync.js', '/features.js', '/features.css', '/ascii-intro.js', '/ascii-intro.css', '/ascii-art.js', '/ascii-art.css', '/manifest.json', '/icon-192.png', '/icon-512.png'];
 const ALLOWED = new Set(SHELL);
 const cacheable = response => response.status === 200 && response.type !== 'opaque' && !response.redirected;
