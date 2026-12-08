@@ -87,6 +87,17 @@ La guía del servidor incluye copia manual, restauración segura y configuració
 - Investigación y licencias: [CREDITOS.md](CREDITOS.md). La implementación final es propia; no se copió código del reel ni de los repositorios investigados.
 - Respaldos previos en `respaldo/pre-ascii/`, excluidos de Git. El despliegue valida todos los archivos antes de reiniciar únicamente `nosotros`; si falla, restaura el código anterior sin reemplazar recuerdos nuevos.
 
+## Frases y decoración animada
+
+Las nueve citas proporcionadas están en `LITERARY_QUOTES`, dentro de `index.html`.
+Inicio, Planes y Fotos muestran **la misma única frase** durante cada bloque de 12 horas;
+cambia a las 00:00 y 12:00 de Argentina. El orden pseudoaleatorio es compartido entre
+dispositivos con el reloj correcto, estable al recargar y sin repetir frases consecutivas.
+No requiere guardar preferencias ni modificar SQLite. La página abierta actualiza la frase
+con un temporizador y también al volver de segundo plano. Tipografía serif local, sin CDN.
+Las luces titilan de forma escalonada y el arbolito SVG se balancea con adornos animados;
+se respeta la preferencia de movimiento reducido.
+
 ## Verificación
 
 Contrato del service worker, sin datos personales:

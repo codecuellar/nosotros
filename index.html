@@ -55,6 +55,23 @@ button,input,textarea,select{font:inherit}button,a,input,textarea,select{-webkit
 @page{size:A4;margin:0}
 @media print{html,body{height:auto!important;overflow:visible!important;background:white!important;margin:0!important;padding:0!important}body>*:not(#printArea){display:none!important}#printArea{display:block!important;width:210mm;height:297mm;margin:0;padding:0;overflow:hidden;break-inside:avoid;page-break-inside:avoid}#printArea img{display:block;width:210mm;height:296.9mm;object-fit:contain;margin:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .sync-status{font-size:12px;text-align:center;padding:5px 14px;background:var(--panel);color:var(--cream);flex:none}.login-screen{position:fixed;inset:0;z-index:10;overflow:auto;display:grid;place-items:center;padding:24px;background:var(--bg)}.login-paper{width:min(100%,410px);margin:auto}.login-paper h2,.login-paper>p{text-align:center}.pending-photo{display:block;font-size:11px;color:#873b50;margin-top:7px}
+/* Movimiento de las ilustraciones existentes, sin cambiar su paleta. */
+.lights i:nth-child(n){animation:bulb-glimmer 3.8s ease-in-out infinite;animation-delay:var(--bulb-delay,0s);transform-origin:50% 0;color:var(--gold);box-shadow:0 3px 14px currentColor}
+.lights i:nth-child(3n){color:var(--rose)}.lights i:nth-child(3n + 1){color:var(--pist)}
+body[data-season=fiestas] .home-intro .love-art{animation:tree-breeze 4.6s ease-in-out infinite;transform-origin:50% 94%;overflow:visible}
+#art-tree circle{animation:tree-sparkle 3.2s ease-in-out infinite}#art-tree circle:nth-of-type(2){animation-delay:-1.1s}#art-tree circle:nth-of-type(3){animation-delay:-2.2s}
+#art-tree>path:nth-of-type(3){animation:tree-sparkle 2.8s ease-in-out infinite}
+@keyframes bulb-glimmer{0%,100%{opacity:.42;transform:rotate(-7deg) scale(.93);filter:brightness(.8)}45%,65%{opacity:1;transform:rotate(7deg) scale(1.12);filter:brightness(1.5)}}
+@keyframes tree-breeze{0%,100%{transform:rotate(-2.5deg) translateY(0)}50%{transform:rotate(2.5deg) translateY(-4px)}}
+@keyframes tree-sparkle{0%,100%{opacity:.45;filter:brightness(.85)}50%{opacity:1;filter:brightness(1.45)}}
+.literary-quote{margin:24px 0 28px;padding:25px clamp(20px,4vw,38px);background:var(--cream);color:var(--wine);border-radius:20px;position:relative;overflow-wrap:anywhere}
+.literary-quote .quote-label{display:flex;align-items:center;gap:10px;font:600 13px/1.4 var(--sans,system-ui);margin-bottom:15px;color:#754150}
+.literary-quote .quote-label::before{content:'✦';font-size:21px;color:#936321}
+.literary-quote blockquote{margin:0;font:italic 400 clamp(22px,3vw,30px)/1.5 'Baskerville','Iowan Old Style','Palatino Linotype','Book Antiqua',Georgia,serif;letter-spacing:-.015em}
+.literary-quote footer{margin-top:17px;font:15px/1.6 'Baskerville','Palatino Linotype',Georgia,serif}
+.literary-quote cite{display:block;font-style:italic}.literary-quote .quote-author{font-weight:700}.literary-quote .quote-next{display:block;margin-top:12px;font:12px/1.5 system-ui;color:#80505b}
+@media(prefers-reduced-motion:reduce){.lights i:nth-child(n),body[data-season=fiestas] .home-intro .love-art,#art-tree circle,#art-tree>path:nth-of-type(3){animation:none!important;filter:none!important;opacity:1}}
+@media print{.literary-quote{display:none!important}}
 </style>
 <link rel="stylesheet" href="/features.css">
 <link rel="stylesheet" href="/ascii-intro.css">
@@ -148,7 +165,7 @@ function shiftMonth(n){cur=dateAt(cur.getFullYear(),cur.getMonth()+n);refresh();
 function monthBar(){return `<div class="monthbar"><button class="iconbtn" aria-label="Mes anterior" onclick="shiftMonth(-1)">‹</button><h2>${MONTHS[cur.getMonth()]} ${cur.getFullYear()}</h2><button class="iconbtn" aria-label="Mes siguiente" onclick="shiftMonth(1)">›</button></div>`;}
 function activeEvents(k){return state.events.filter(e=>e.date===k&&e.status!=='cancelled');}
 function renderHome(){const next=state.events.filter(e=>e.date>=today()&&e.status==='planned').sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time))[0];const nextMeet=Object.keys(state.days).filter(k=>state.days[k].meet&&k>=today()).sort()[0];const nextDate=[next?.date,nextMeet].filter(Boolean).sort()[0];const count=state.ideas.filter(i=>!i.done).length;$('#v-home').innerHTML=`
-<div class="lights" aria-hidden="true">${'<i></i>'.repeat(18)}</div><div class="home-intro"><div><h2>Lo lindo es compartirlo.</h2><p class="muted">Un plan pendiente, una foto, una excusa para vernos.<br>Este pedacito del mundo es nuestro.</p></div>${icon(actualTheme()==='fiestas'?'art-tree':'art-love','love-art')}</div>
+<div class="lights" aria-hidden="true">${Array.from({length:18},(_,i)=>`<i style="--bulb-delay:-${i*.47}s"></i>`).join('')}</div><div class="home-intro"><div><h2>Lo lindo es compartirlo.</h2><p class="muted">Un plan pendiente, una foto, una excusa para vernos.<br>Este pedacito del mundo es nuestro.</p></div>${icon(actualTheme()==='fiestas'?'art-tree':'art-love','love-art')}</div>
 <div class="tiles">
 <button class="tile cal-tile wide" onclick="go('cal')"><div><strong>Nuestro calendario</strong><br><small>${MONTHS[cur.getMonth()]} ${cur.getFullYear()} · armemos un plan</small></div><span class="tile-date">${new Date().getDate()}</span>${icon('i-cal','tile-art')}</button>
 <button class="tile plans-tile tall" onclick="filter='all';go('ideas')"><strong>Planes<br>por hacer</strong>${icon('art-cups','tile-art')}<small class="bottomline">${count?count+' ideas esperando su momento':'Las mejores ideas empiezan acá'}</small></button>
@@ -241,6 +258,35 @@ for(const key of ['days','notes']){if(!s[key]||typeof s[key]!=='object'||Array.i
 const c=s.collage;if(!c||!Number.isInteger(c.template)||c.template<0||c.template>=TEMPLATES.length||!c.slots||typeof c.slots!=='object'||Array.isArray(c.slots))throw new Error('Collage inválido.');clean.collage={template:c.template,caption:text(c.caption,120),slots:{}};for(const [k,slots] of Object.entries(c.slots)){if(!/^[0-4]$/.test(k))throw new Error('Plantilla desconocida.');clean.collage.slots[k]=list(slots,TEMPLATES[Number(k)].slots.length).map(slot=>{if(!slot)return null;if(!clean.photos.some(p=>p.id===slot.photoId))throw new Error('Un collage apunta a una foto inexistente.');return {photoId:id(slot.photoId),x:num(slot.x,0,100),y:num(slot.y,0,100),zoom:num(slot.zoom,1,3)};});}
 if(!s.settings||!['auto','fiestas','romantico'].includes(s.settings.theme))throw new Error('Tema inválido.');clean.settings={theme:s.settings.theme};validateExtraData(raw,clean);return {state:clean,images:importedImages};}
 $('#importFile').onchange=async e=>{const file=e.target.files[0];e.target.value='';if(!file)return;try{if(file.size>100*1024*1024)throw new Error('El respaldo supera 100 MB.');const candidate=validatePackage(JSON.parse(await file.text()));await Promise.all(Object.values(candidate.images).map(loadImage));modal('Recuperar sus recuerdos',`<p>El archivo tiene <b>${candidate.state.events.length} actividades, ${candidate.state.ideas.length} ideas y ${candidate.state.photos.length} fotos</b>.</p><div class="notice warn" style="margin-top:16px">Reemplazará los datos de este navegador. No combina cambios. Primero se descargará un respaldo de lo que tienen acá; verificá que el navegador permita guardarlo.</div><div class="form-actions"><button class="btn soft" onclick="closeModal()">Cancelar</button><button class="btn primary" id="confirmImport">Respaldar e importar</button></div>`);$('#confirmImport').onclick=async()=>{const button=$('#confirmImport');button.disabled=true;try{if(corruptState){downloadRecovery();}else if(!await exportData())throw new Error('Guardá un respaldo local válido antes de importar.');const old=clone(state),oldImages={...images};if(candidate.state.photos.length&&!db)throw new Error('No se puede importar fotos: IndexedDB está bloqueado.');if(db)await photoTransaction(store=>{store.clear();Object.entries(candidate.images).forEach(([id,data])=>store.put(data,id));});if(!commit(candidate.state,true)){if(db)await photoTransaction(store=>{store.clear();Object.entries(oldImages).forEach(([id,data])=>store.put(data,id));});state=old;throw new Error('No se importó: no hay espacio para los datos. Se restauraron las fotos anteriores.');}images=candidate.images;decoded.clear();closeModal();setTheme();refresh();toast('Todos sus recuerdos fueron importados ♥');}catch(error){toast(error.message);button.disabled=false;}};}catch(error){toast('No se importó: '+error.message);}};
+// Una sola frase por bloque de 12 h (00:00 / 12:00 de Argentina), igual en ambos celulares.
+// Textos y atribuciones proporcionados por ustedes; no son datos personales sincronizados.
+const LITERARY_QUOTES = [
+  ['En vano he luchado. Ya no puedo más. Soy incapaz de contener mis sentimientos. Permítame que le diga que la admiro y la amo apasionadamente.','Orgullo y prejuicio','Jane Austen','Declaración de Mr. Darcy'],
+  ['De lo que sea que nuestras almas estén hechas, la suya y la mía son lo mismo.','Cumbres Borrascosas','Emily Brontë'],
+  ['Andábamos sin buscarnos, pero sabiendo que andábamos para encontrarnos.','Rayuela','Julio Cortázar'],
+  ['¿Quién, siendo amado, es pobre?','Una mujer sin importancia','Oscar Wilde'],
+  ['Te amaba entonces, te amo ahora y te he amado cada segundo transcurrido entre ambos puntos.','La historia de Lisey','Stephen King'],
+  ['El amor se hace más grande y noble en la calamidad.','El amor en los tiempos del cólera','Gabriel García Márquez'],
+  ['Cuando se ama a una persona se la ama tal como es, aunque no sea como uno quisiera que fuese.','Anna Karenina','León Tolstói'],
+  ['El verdadero Amor se modifica con el tiempo, crece y descubre nuevas maneras de expresarse.','Verónika decide morir','Paulo Coelho'],
+  ['Me atraviesas el alma. Soy mitad agonía, mitad esperanza… no he amado a nadie más que a ti.','Persuasión','Jane Austen']
+];
+const QUOTE_WINDOW_MS=12*60*60*1000, QUOTE_AR_OFFSET=3*60*60*1000;
+function literaryOrder(cycle){let seed=(cycle^0x6d2b79f5)>>>0;const order=LITERARY_QUOTES.map((_,i)=>i);for(let i=order.length-1;i>0;i--){seed=(Math.imul(seed,1664525)+1013904223)>>>0;const j=seed%(i+1);[order[i],order[j]]=[order[j],order[i]];}return order;}
+function literarySelection(now=Date.now()){
+  const slot=Math.floor((now-QUOTE_AR_OFFSET)/QUOTE_WINDOW_MS),cycle=Math.floor(slot/LITERARY_QUOTES.length),position=((slot%LITERARY_QUOTES.length)+LITERARY_QUOTES.length)%LITERARY_QUOTES.length;
+  const order=literaryOrder(cycle),previous=literaryOrder(cycle-1);if(order[0]===previous[previous.length-1])[order[0],order[1]]=[order[1],order[0]];
+  return {slot,index:order[position],quote:LITERARY_QUOTES[order[position]],nextAt:(slot+1)*QUOTE_WINDOW_MS+QUOTE_AR_OFFSET};
+}
+function literaryCard(){const pick=literarySelection(),[text,book,author,note]=pick.quote;return `<aside class="literary-quote" data-quote-slot="${pick.slot}" data-quote-index="${pick.index}" aria-label="Nuestra frase de estas doce horas"><div class="quote-label">Nueva frase · palabras para nosotros</div><blockquote>“${esc(text)}”</blockquote><footer><span class="quote-author">${esc(author)}</span><cite>${esc(book)}${note?' · '+esc(note):''}</cite></footer><small class="quote-next">Una frase distinta cada 12 horas.</small></aside>`;}
+function mountLiteraryQuote(id){const target=document.getElementById(id);if(!target)return;target.querySelectorAll('.literary-quote').forEach(el=>el.remove());target.insertAdjacentHTML('beforeend',literaryCard());}
+const renderHomeWithoutQuote=renderHome,renderIdeasWithoutQuote=renderIdeas,renderPhotosWithoutQuote=renderPhotos;
+renderHome=function(){renderHomeWithoutQuote();const target=document.getElementById('v-home');target.querySelector('.home-intro').insertAdjacentHTML('afterend',literaryCard());};
+renderIdeas=function(){renderIdeasWithoutQuote();mountLiteraryQuote('v-ideas');};
+renderPhotos=function(){renderPhotosWithoutQuote();mountLiteraryQuote('v-photos');};
+let literaryTimer;
+function refreshLiteraryQuotes(){clearTimeout(literaryTimer);const pick=literarySelection();document.querySelectorAll('.literary-quote').forEach(el=>{if(el.dataset.quoteSlot!==String(pick.slot))el.outerHTML=literaryCard();});literaryTimer=setTimeout(refreshLiteraryQuotes,Math.max(100,Math.min(QUOTE_WINDOW_MS,pick.nextAt-Date.now()+50)));}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshLiteraryQuotes();});window.addEventListener('pageshow',refreshLiteraryQuotes);refreshLiteraryQuotes();
 // La inicialización y persistencia compartida se realizan en sync.js.
 </script>
 <script src="/sync.js"></script>
